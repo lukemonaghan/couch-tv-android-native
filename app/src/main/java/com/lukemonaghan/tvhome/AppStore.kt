@@ -45,9 +45,13 @@ class AppStore(private val ctx: Context) {
     /** Reads the TV's apps again and applies the saved order. Call at start, on resume and when a package changes. */
     fun reload() {
         val pm = ctx.packageManager
-        val q = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-        val all = pm.queryIntentActivities(q, 0)
-            .filter { it.activityInfo.packageName != ctx.packageName && it.activityInfo.packageName != SETTINGS_PKG && it.activityInfo.packageName !in OLD_HOMES }
+        val tv = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0)
+        // Not an Android TV (a cheap projector or box on phone Android): most of its apps have only a phone
+        // launcher entry, so list those too. An app with both keeps its TV entry (distinctBy keeps the first).
+        val phone = if (pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) emptyList()
+            else pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+        val all = (tv + phone)
+            .filter { it.activityInfo.packageName != ctx.packageName && it.activityInfo.packageName !in SETTINGS_PKGS && it.activityInfo.packageName !in OLD_HOMES }
             .distinctBy { it.activityInfo.packageName }
             .map { AppItem(it.activityInfo.packageName, RENAME[it.activityInfo.packageName] ?: it.loadLabel(pm).toString(), it) }
             .toMutableList()
@@ -225,6 +229,8 @@ class AppStore(private val ctx: Context) {
 
     companion object {
         const val SETTINGS_PKG = "com.android.tv.settings"
+        /** Never an app tile: the home has its own Settings tile. The phone one shows up on non-TV Androids. */
+        private val SETTINGS_PKGS = setOf(SETTINGS_PKG, "com.android.settings")
         const val INPUT_PREFIX = "input:"
         /** Earlier versions of this home (couch-tv's web home and its on-TV app): never listed as an app. */
         val OLD_HOMES = setOf("app.couchtv.launcher", "dev.couchtv.ontv", "dev.couchtv.sync")

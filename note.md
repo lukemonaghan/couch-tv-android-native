@@ -279,3 +279,28 @@ as the home by hand: `cmd package set-home-activity com.lukemonaghan.tvhome/.Mai
   More apps at the focused app (it opens at the same index), the focus ring is hard to see on white banners
   (YouTube, Play Store), and no scroll hint in the More grid.
 - Not tested: more than ~10 apps (dock overflow, grid scrolling with several rows), a real TV, performance.
+
+## Projectors on phone-style Android (2026-12-05)
+- Scope now includes cheap projectors and boxes that run phone Android with a TV-looking home: no
+  `android.software.leanback`, and most apps have only a phone `LAUNCHER` entry. First one: an IRNRIG mini projector
+  ("Android 13", HY300-style, Allwinner H713 class, about 1 GB RAM).
+- `AppStore.reload()` adds the `LAUNCHER` apps when the device has no Leanback feature. An app with both entries keeps
+  its TV entry. `com.android.settings` is never a tile (the home has its own Settings tile). Real TVs are unchanged.
+- The manifest needs a `LAUNCHER` `<queries>` intent too. Without it Android 11+ hides most of those apps: the
+  emulator showed 6 of 13.
+- Install on such a device by USB stick (its file manager installs the APK), then the app's first-run prompt opens
+  Android's own default-home chooser. Undo: Settings, Apps, Default apps, Home app. On this projector the Home key
+  respects the chosen home, so the Home button watch is not needed.
+- ADB did not work on this projector. Its Developer options show "Internet Adb", "USB debugging" and
+  "USB settings: Connect to Computer", all on, but after a restart every TCP port (IPv4 and IPv6) refused, and the
+  USB-A socket stays a host (it supplies 5 V, nothing enumerates on an A-to-A link). So no `install.sh`, no
+  granted permissions (Watch Next, secure settings, notification access) and no `.previous-home` record.
+- Emulator for this case: AVD `proj33` in `couch-tv/build/avd`, `system-images;android-33;default;x86_64`, 1080p,
+  1 GB RAM, 2 cores. Boot with `-gpu host` (`swiftshader_indirect` with `-no-window` crashed). The image is x86_64
+  only and `jniLibs` has no x86_64, so the APK fails with `INSTALL_FAILED_NO_MATCHING_ABIS`: test with a copy that
+  has `lib/` stripped (`zip -d`, `zipalign`, `apksigner` with the debug key). The home runs without projectM.
+- Verified on `proj33`: phone apps in the dock and More apps, icons on tiles, D-pad launch, the default-home chooser,
+  the Home key. On the real projector the user reports that it runs well and that Home works. Memory not measured.
+- Updates to a sideloaded debug build must be signed with the same debug key, or Android refuses them.
+- Jellyfin: these devices get the phone app (`org.jellyfin.mobile`, a WebView wrapper). The TV app
+  (`org.jellyfin.androidtv`, GitHub releases, minSdk 23, Leanback not required) runs on `proj33` and shows in the dock.

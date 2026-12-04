@@ -1,7 +1,8 @@
 # tvhome (couch-tv-android-native)
 
 A native Android TV home screen, inspired by and reusing MIT code from couch-tv
-(https://github.com/Seagey/couch-tv). Android TV and Google TV only. Built with Claude Code.
+(https://github.com/Seagey/couch-tv). Android TV and Google TV, plus projectors and boxes on phone-style
+Android (no Leanback, see `note.md`). Built with Claude Code.
 Read `note.md` first: it has the feature list, the plan and the pitfalls.
 
 ## Rules
